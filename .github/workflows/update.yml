@@ -1,0 +1,38 @@
+name: Update formula
+
+# Picks up new tightlip releases. Runs a few times a day; start it by hand
+# right after a release with:
+#   gh workflow run update.yml --repo aicronic/homebrew-tightlip
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (defaults to the latest release)
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate the formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: ./update.sh $TAG
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet; then
+            echo "Formula is already up to date."
+            exit 0
+          fi
+          version=$(sed -n 's/^  version "\(.*\)"/\1/p' Formula/tightlip.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "tightlip $version"
+          git push

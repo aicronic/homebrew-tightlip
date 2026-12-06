@@ -1,0 +1,25 @@
+name: Test formula
+
+on:
+  push:
+    branches: [main]
+    paths: ["Formula/**", ".github/workflows/test.yml"]
+  pull_request:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Update formula"]
+    types: [completed]
+
+jobs:
+  install:
+    name: brew install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest]
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@master
+      - run: brew install aicronic/tightlip/tightlip
+      - run: brew test aicronic/tightlip/tightlip
+      - run: tightlip --version
